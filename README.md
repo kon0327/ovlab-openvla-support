@@ -1,17 +1,34 @@
-# OpenVLA integration support
+# OVLAB OpenVLA support
 
-Reusable Python implementation shared by the OpenVLA, OpenVLA-OFT and
-OpenVLA-QuIC plugin projects. This is a library, not a registered model plugin.
-It owns common action/observation helpers and shared training/checkpoint code;
-it does not register policies or select experiments.
+Python library `ovlab-openvla-support==0.2.0`, shared by the independent OpenVLA,
+OpenVLA-OFT and OpenVLA-QuIC plugins. It implements common observation/action
+helpers, checkpoint handling and training primitives. It registers no providers
+and does not select experiments. Model-specific runtime imports remain lazy.
 
-Each plugin explicitly declares this project as the `openvla-support` source
-and lists it in `control_sources` and its build recipes. Host orchestration
-loads that source without installing model dependencies. Frozen configuration
-bundles include the selected control source. Images install this distribution
-before the model-specific plugin package.
+## Dependency contract
 
-The checked-in plugins use a local source for development. When publishing a
-plugin independently, replace that source with a pinned Git URL and full commit
-(or publish this Python distribution and adapt the build accordingly). Remote
-plugins cannot depend on an undeclared local sibling directory.
+The library depends on OVLAB core, policy SDK and remote-policy packages (>=0.2.0),
+NumPy and PyYAML; see `pyproject.toml`. OVLAB supplies its SDKs in the generic
+build context. Each model manifest explicitly declares this repository as an
+`openvla-support` Git source at a full commit and includes it in `control_sources`
+and image recipes. Python package version and source commit are separate
+identities. No unpublished sibling directory or ambient Python installation is
+required. Model runtime libraries are installed by each model's locked recipe.
+
+## Development and consumption
+
+```bash
+python -m pip wheel --no-deps --no-build-isolation . -w dist
+```
+
+For integration, edit a local model project's source declaration to
+`{"kind":"local","path":"/absolute/path/to/ovlab-openvla-support"}` and register
+that model as a local project. Commit support changes first, then update model
+source pins and finally the consuming OVLAB registry pins. Remote projects must
+use Git dependencies or local paths contained inside their own repository.
+Do not edit managed caches: register a local checkout instead.
+
+Frozen controls include this declared source. Images install the library before
+the selected model package. Runtime workers neither fetch Git nor install pip
+packages. Generic framework ownership and developer guidance are in
+[OVLAB](https://github.com/kon0327/ovlab).
